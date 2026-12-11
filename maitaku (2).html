@@ -1,0 +1,488 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マイタク社内料金計算</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #eef2f5;
+  color: #263746;
+  font-family: "Yu Gothic", Meiryo, sans-serif;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+  padding: 25px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 3px 15px #0002;
+}
+
+header {
+  background: #087e91;
+  color: white;
+  padding: 22px;
+  text-align: center;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+header h1 { margin: 0 0 8px; font-size: 25px; }
+header p { margin: 0; font-size: 14px; }
+
+h2 {
+  font-size: 18px;
+  border-left: 5px solid #087e91;
+  padding-left: 10px;
+  margin-top: 28px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 9px;
+}
+
+input, select {
+  width: 100%;
+  padding: 14px;
+  font-size: 18px;
+  border: 1px solid #aabcc4;
+  border-radius: 8px;
+  background: white;
+}
+
+.field { margin-bottom: 20px; }
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #f0f7f8;
+  border-radius: 8px;
+}
+
+.person span {
+  min-width: 90px;
+  font-weight: bold;
+}
+
+.person select { flex: 1; }
+
+.result {
+  background: #f0f7f8;
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 28px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid #d5e1e5;
+}
+
+.result-row strong { text-align: right; }
+
+.discount {
+  color: #07845b;
+  font-size: 21px;
+}
+
+.payment {
+  background: #087e91;
+  color: white;
+  text-align: center;
+  padding: 22px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+
+.payment strong {
+  display: block;
+  font-size: 38px;
+  margin-top: 8px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 15px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.copy {
+  background: #087e91;
+  color: white;
+}
+
+.reset {
+  background: #e8eef1;
+  color: #334;
+}
+
+.message {
+  margin-top: 12px;
+  color: #b45309;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.note {
+  color: #65747b;
+  font-size: 13px;
+  line-height: 1.9;
+  margin-top: 25px;
+}
+
+footer {
+  text-align: center;
+  color: #89979d;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+@media(max-width:480px) {
+  body { padding: 8px; }
+  .container { padding: 15px; }
+  .person span { min-width: 75px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>前橋市 マイタク</h1>
+  <p>社内事務担当者用 料金計算システム</p>
+</header>
+
+<h2>① タクシー通常運賃</h2>
+
+<div class="field">
+  <label for="fare">メーター運賃（円）</label>
+  <input type="number" id="fare"
+         min="0" step="1" value="3000">
+</div>
+
+<h2>② 免許返納・障害者割引</h2>
+
+<div class="field">
+  <label for="taxiDiscount">10％割引の適用</label>
+  <select id="taxiDiscount">
+    <option value="none">割引なし</option>
+    <option value="disability">障害者割引（10％）</option>
+    <option value="return">免許返納者割引（10％）</option>
+  </select>
+</div>
+
+<h2>③ マイタク登録者数</h2>
+
+<div class="field">
+  <label for="people">乗車する登録者の人数</label>
+  <select id="people">
+    <option value="1">1人</option>
+    <option value="2" selected>2人</option>
+    <option value="3">3人</option>
+    <option value="4">4人</option>
+    <option value="5">5人</option>
+    <option value="6">6人</option>
+    <option value="7">7人</option>
+    <option value="8">8人</option>
+    <option value="9">9人</option>
+    <option value="10">10人</option>
+  </select>
+</div>
+
+<h2>④ 登録者ごとの利用回数</h2>
+
+<div id="personList"></div>
+<div id="message" class="message"></div>
+
+<div class="result">
+
+  <h2 style="margin-top:0">⑤ 計算結果</h2>
+
+  <div class="result-row">
+    <span>通常運賃</span>
+    <strong id="original">3,000円</strong>
+  </div>
+
+  <div class="result-row">
+    <span>免許返納・障害者割引</span>
+    <strong id="taxiDiscountAmount">0円</strong>
+  </div>
+
+  <div class="result-row">
+    <span>10％割引後の運賃</span>
+    <strong id="reducedFare">3,000円</strong>
+  </div>
+
+  <div class="result-row">
+    <span>マイタク登録者数</span>
+    <strong id="totalPeople">2人</strong>
+  </div>
+
+  <div class="result-row">
+    <span>マイタク利用回数</span>
+    <strong id="totalUses">2回</strong>
+  </div>
+
+  <div class="result-row">
+    <span>マイタク割引額</span>
+    <strong class="discount" id="maitakuDiscount">1,000円</strong>
+  </div>
+
+  <div class="payment">
+    お客様のお支払い金額
+    <strong id="payment">2,000円</strong>
+  </div>
+
+  <button class="copy" onclick="copyResult()">
+    計算結果をコピー
+  </button>
+
+  <button class="reset" onclick="resetAll()">
+    入力をリセット
+  </button>
+
+</div>
+
+<div class="note">
+  【計算上の注意】<br>
+  ・免許返納者割引と障害者割引はどちらか一方を選択します。<br>
+  ・10％割引を先に計算し、その後マイタク割引を計算します。<br>
+  ・マイタク登録者1人の場合は運賃の半額（最大2,000円）。<br>
+  ・登録者2人以上の場合は1人1回につき最大500円。<br>
+  ・2回目の利用には運賃に応じた条件があります。<br>
+  ・補助額は割引後の運賃を超えません。<br>
+  ・割引の適用資格、提示書類、利用回数は別途確認してください。<br>
+  ・10％割引後の運賃は1円未満切り捨てで仮計算しています。
+</div>
+
+<footer>
+  社内業務用 マイタク料金計算システム
+</footer>
+
+</div>
+
+<script>
+
+// 金額表示
+function yen(value) {
+  return Math.floor(value).toLocaleString("ja-JP") + "円";
+}
+
+const fareInput = document.getElementById("fare");
+const peopleInput = document.getElementById("people");
+const taxiDiscountInput = document.getElementById("taxiDiscount");
+const list = document.getElementById("personList");
+
+// 10％割引後の運賃
+function getReducedFare() {
+  const fare = Number(fareInput.value);
+
+  if (!Number.isSafeInteger(fare) || fare < 0) {
+    return null;
+  }
+
+  if (taxiDiscountInput.value === "none") {
+    return fare;
+  }
+
+  return Math.floor(fare * 0.9);
+}
+
+// 登録者入力欄を作成
+function createList() {
+  const count = Number(peopleInput.value);
+
+  const oldValues = Array.from(
+    document.querySelectorAll(".usage")
+  ).map(el => el.value);
+
+  list.innerHTML = "";
+
+  for (let i = 0; i < count; i++) {
+    const div = document.createElement("div");
+    div.className = "person";
+
+    const name = document.createElement("span");
+    name.textContent = "登録者 " + (i + 1);
+
+    const select = document.createElement("select");
+    select.className = "usage";
+
+    select.innerHTML =
+      '<option value="1">1回利用</option>' +
+      '<option value="2">2回利用</option>';
+
+    select.value = oldValues[i] || "1";
+
+    div.appendChild(name);
+    div.appendChild(select);
+    list.appendChild(div);
+  }
+
+  calculate();
+}
+
+// 2回目の利用条件を確認
+function updateOptions(reducedFare, people) {
+
+  const threshold = people === 1
+    ? 2000
+    : 500 * people;
+
+  const secondUseAllowed = reducedFare > threshold;
+
+  document.querySelectorAll(".usage").forEach(select => {
+
+    const option = select.querySelector(
+      'option[value="2"]'
+    );
+
+    option.disabled = !secondUseAllowed;
+
+    if (!secondUseAllowed) {
+      select.value = "1";
+    }
+  });
+
+  document.getElementById("message").textContent =
+    secondUseAllowed
+      ? ""
+      : "10％割引後の運賃が2回目の利用条件に達していないため、1回利用のみ選択できます。";
+}
+
+// 料金計算
+function calculate() {
+
+  const fare = Number(fareInput.value);
+  const people = Number(peopleInput.value);
+
+  if (!Number.isSafeInteger(fare) || fare < 0) {
+    document.getElementById("original").textContent = "入力確認";
+    document.getElementById("taxiDiscountAmount").textContent = "－";
+    document.getElementById("reducedFare").textContent = "－";
+    document.getElementById("maitakuDiscount").textContent = "－";
+    document.getElementById("payment").textContent = "－";
+    return;
+  }
+
+  const reducedFare = getReducedFare();
+  const taxiDiscountAmount = fare - reducedFare;
+
+  updateOptions(reducedFare, people);
+
+  const usages = Array.from(
+    document.querySelectorAll(".usage")
+  ).map(el => Number(el.value));
+
+  const totalUses = usages.reduce(
+    (sum, value) => sum + value, 0
+  );
+
+  let maitakuDiscount = 0;
+
+  if (people === 1) {
+
+    // 登録者1人：運賃の半額、最大2,000円
+    maitakuDiscount = Math.min(
+      Math.floor(reducedFare / 2),
+      1000 * usages[0]
+    );
+
+  } else {
+
+    // 登録者2人以上：1人1回につき最大500円
+    maitakuDiscount = Math.min(
+      reducedFare,
+      500 * totalUses
+    );
+
+  }
+
+  const payment = reducedFare - maitakuDiscount;
+
+  document.getElementById("original").textContent =
+    yen(fare);
+
+  document.getElementById("taxiDiscountAmount").textContent =
+    "－" + yen(taxiDiscountAmount);
+
+  document.getElementById("reducedFare").textContent =
+    yen(reducedFare);
+
+  document.getElementById("totalPeople").textContent =
+    people + "人";
+
+  document.getElementById("totalUses").textContent =
+    totalUses + "回";
+
+  document.getElementById("maitakuDiscount").textContent =
+    "－" + yen(maitakuDiscount);
+
+  document.getElementById("payment").textContent =
+    yen(payment);
+}
+
+// 計算結果をコピー
+function copyResult() {
+
+  const text =
+    "【マイタク料金計算結果】\n" +
+    "通常運賃：" + document.getElementById("original").textContent + "\n" +
+    "免許返納・障害者割引：" + document.getElementById("taxiDiscountAmount").textContent + "\n" +
+    "10％割引後運賃：" + document.getElementById("reducedFare").textContent + "\n" +
+    "登録者数：" + document.getElementById("totalPeople").textContent + "\n" +
+    "利用回数：" + document.getElementById("totalUses").textContent + "\n" +
+    "マイタク割引：" + document.getElementById("maitakuDiscount").textContent + "\n" +
+    "お支払い金額：" + document.getElementById("payment").textContent;
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(() => alert("計算結果をコピーしました。"))
+      .catch(() => window.prompt("コピーしてください", text));
+  } else {
+    window.prompt("計算結果をコピーしてください", text);
+  }
+}
+
+// 入力リセット
+function resetAll() {
+  fareInput.value = 3000;
+  taxiDiscountInput.value = "none";
+  peopleInput.value = 2;
+  createList();
+}
+
+// 入力変更時に再計算
+fareInput.addEventListener("input", calculate);
+taxiDiscountInput.addEventListener("change", calculate);
+peopleInput.addEventListener("change", createList);
+list.addEventListener("change", calculate);
+
+// 初期表示
+createList();
+
+</script>
+</body>
+</html>
